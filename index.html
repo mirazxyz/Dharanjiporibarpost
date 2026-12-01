@@ -287,7 +287,7 @@
 </head>
 <body>
   <header>
-    <div class="brand-title">ধরনজি পরিবার স্টুডিয়ো</div>
+    <div class="brand-title">Protifolon Photocard Studio</div>
     <div class="header-actions">
       <button type="button" id="btn-reset">Reset</button>
       <button type="button" class="primary" id="btn-download">Download PNG</button>
@@ -312,7 +312,7 @@
           </div>
           <div class="field">
             <label for="inp-highlight">Highlight Words (Gold Accent)</label>
-            <input type="text" id="inp-highlight" placeholder="e.g. হেডলাইন লিখুন" />
+            <input type="text" id="inp-highlight" placeholder="e.g. বিশ্বকাপে রোনালদো" />
           </div>
           <div class="row">
             <div class="field">
@@ -503,7 +503,7 @@
   </main>
 
   <script>
-    const SEED_STATE = {"headline":"হেডলাইন লিখুন","highlightWords":"","headlineFont":"hind","headlineSize":30,"headlineLineHeight":1.32,"showFooterNote":false,"footerNote":"বিস্তারিত কমেন্টের লিংকে","showDate":true,"dateValue":"2026-07-01","dateLanguage":"bn","useCustomDateText":false,"customDateText":"তারিখ: ০১ লা জুলাই ২০২৬ ইং","photoUrl":"","photoZoom":1.05,"photoOffsetX":0,"photoOffsetY":16,"photoBrightness":102,"photoContrast":105,"blendWhiteBg":true,"showBackdropRibbons":true,"showSubtleCrest":true,"showLogo":true,"logoUrl":null,"logoScale":1,"brandText":"" alt="Logo">","brandSubtext":"","showCenterBadge":true,"badgeIconUrl":null,"badgeMonogram":"ধ","badgeSize":64,"themeId":"protifolon-crimson","customAccentHex":"#6b070e","aspectRatio":"1:1","bannerRatio":0.34};
+    const SEED_STATE = {"headline":"৭৪১ মিনিটে ১ গোল, ড্রিবলিং নেই—বিশ্বকাপে এ কোন রোনালদো","highlightWords":"","headlineFont":"hind","headlineSize":30,"headlineLineHeight":1.32,"showFooterNote":false,"footerNote":"বিস্তারিত কমেন্টের লিংকে","showDate":true,"dateValue":"2026-07-01","dateLanguage":"bn","useCustomDateText":false,"customDateText":"তারিখ: ০১ লা জুলাই ২০২৬ ইং","photoUrl":"","photoZoom":1.05,"photoOffsetX":0,"photoOffsetY":16,"photoBrightness":102,"photoContrast":105,"blendWhiteBg":true,"showBackdropRibbons":true,"showSubtleCrest":true,"showLogo":true,"logoUrl":null,"logoScale":1,"brandText":"ধরনজি পরিবার","brandSubtext":"DIGITAL EDITION","showCenterBadge":true,"badgeIconUrl":null,"badgeMonogram":"ধ","badgeSize":64,"themeId":"protifolon-crimson","customAccentHex":"#6b070e","aspectRatio":"1:1","bannerRatio":0.34};
     const STORAGE_KEY = 'protifolon_standalone_v1';
     const THEMES = {
       'protifolon-crimson': { name: 'Crimson', ribbonBg: '#5e060b', ribbonAccent: '#8c0a12', bannerTop: '#6b070e', bannerMid: '#560409', bannerBottom: '#2d0104', badgeBg: '#dc0a17', dividerGlow: '#ff3b47', highlightColor: '#fde047', stageBg: '#ffffff', diagonalAccent: '#df0d1a' },
@@ -653,7 +653,7 @@
       if (state.showCenterBadge) {
         const inner = state.badgeIconUrl
           ? '<img src="' + state.badgeIconUrl + '" style="width:100%;height:100%;object-fit:contain;padding:6px;" />'
-          : '<span style="color:#fff;font-weight:700;font-family:\'Hind Siliguri\',sans-serif;font-size:' + Math.round(badgeSize*0.56) + 'px;">' + escHtml(state.badgeMonogram || 'ধ') + '</span>';
+          : '<span style="color:#fff;font-weight:700;font-family:\'Hind Siliguri\',sans-serif;font-size:' + Math.round(badgeSize*0.56) + 'px;">' + escHtml(state.badgeMonogram || 'প্র') + '</span>';
         badgeHtml = '<div class="center-badge" style="width:' + badgeSize + 'px;height:' + badgeSize + 'px;left:' + ((w-badgeSize)/2) + 'px;top:' + (stageH - badgeSize/2) + 'px;background:' + theme.badgeBg + ';">' + inner + '</div>';
       }
 
@@ -993,7 +993,7 @@
           ctx.fillStyle = '#fff';
           ctx.font = '700 ' + Math.round(bs*0.56) + 'px "Hind Siliguri", sans-serif';
           ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-          ctx.fillText(state.badgeMonogram || 'ধ', bx + bs/2, by + bs/2 + 2);
+          ctx.fillText(state.badgeMonogram || 'প্র', bx + bs/2, by + bs/2 + 2);
         }
         ctx.restore();
       }
