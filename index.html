@@ -534,7 +534,7 @@
     }
 
     function formatDateStr(iso, lang) {
-      if (!iso) return lang === 'bn' ? 'তারিখ: ০১ লা জুলাই ২০২৬ ইং' : 'July 01, 2026';
+      if (!iso) return lang === 'bn' ? '' : 'July 01, 2026';
       const p = iso.split('-');
       if (p.length !== 3) return iso;
       const y = Number(p[0]), m = Number(p[1]) - 1, d = Number(p[2]);
