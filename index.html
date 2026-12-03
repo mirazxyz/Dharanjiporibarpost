@@ -1031,6 +1031,27 @@
               </div>
             </div>
           </div>
+
+          <div class="group-card" id="card-advertisement">
+            <div class="group-title"><span>ফটোকার্ডের নিচে বিজ্ঞাপন</span></div>
+            <label class="check-row">
+              <span>বিজ্ঞাপন দেখান</span>
+              <input type="checkbox" id="chk-ad" />
+            </label>
+            <input type="file" id="file-ad" accept="image/*" class="hidden" />
+            <div class="drop-box" id="drop-ad">
+              <strong>বিজ্ঞাপনের ছবি আপলোড করুন</strong><br />
+              <span>ছবিটি ফটোকার্ডের একদম নিচে যুক্ত হবে</span>
+            </div>
+            <div class="row">
+              <button type="button" id="btn-upload-ad">বিজ্ঞাপন আপলোড</button>
+              <button type="button" id="btn-clear-ad">বিজ্ঞাপন সরান</button>
+            </div>
+            <div class="field">
+              <label>বিজ্ঞাপনের ছবির প্রিভিউ</label>
+              <img id="ad-thumb" alt="বিজ্ঞাপনের ছবি" style="display:none;width:100%;max-height:130px;object-fit:contain;border:1px solid var(--border);border-radius:8px;background:#f8fafc;" />
+            </div>
+          </div>
         </div>
       </div>
     </aside>
@@ -1139,7 +1160,9 @@
       themeId: 'protifolon-crimson',
       customAccentHex: '#6b070e',
       aspectRatio: '4:5',
-      bannerRatio: 0.34
+      bannerRatio: 0.34,
+      showAd: false,
+      adUrl: null
     };
 
     const STORAGE_KEY = 'dhoronji_10templates_studio_v6';
@@ -1183,6 +1206,7 @@
     if (!isValidImageSource(state.photoUrl)) {
       state.photoUrl = DEFAULT_SAMPLE_PHOTO;
     }
+    if (state.adUrl && !isValidImageSource(state.adUrl)) state.adUrl = null;
 
     let exportFormat = 'png';
     let viewScale = 1;
@@ -1267,9 +1291,9 @@
       if (liveEl) {
         liveEl.style.setProperty('font-size', clamped + 'px', 'important');
         liveEl.style.setProperty('line-height', String(state.headlineLineHeight), 'important');
-      } else {
-        renderPreview();
       }
+      // Re-render with the same fixed canvas dimensions after every size change.
+      renderPreview();
       saveLocal();
     }
 
@@ -1398,9 +1422,93 @@
       document.getElementById('wrap-bannerratio').classList.toggle('hidden', tpl !== 'magazine-header');
     }
 
+
+    // Advertisement image controls
+    const adFileInput = document.getElementById('file-ad');
+    const adThumb = document.getElementById('ad-thumb');
+    function syncAdControls() {
+      document.getElementById('chk-ad').checked = !!state.showAd;
+      adThumb.src = state.adUrl || '';
+      adThumb.style.display = state.adUrl ? 'block' : 'none';
+    }
+    // Update only the area below the photocard. This deliberately does not
+    // call renderPreview(), change viewScale, or touch #card-canvas.
+    function updateAdvertisementPreview() {
+      const shell = document.getElementById('preview-shell');
+      if (!shell) return;
+      const scale = Number(shell.dataset.previewScale || viewScale || 1);
+      const cardHeight = Number(shell.dataset.cardDisplayHeight || 0);
+      const cardWidth = Number(shell.dataset.cardDisplayWidth || shell.clientWidth || 0);
+      if (!cardHeight || !cardWidth) return;
+      const { w } = getDims();
+      const adHeight = state.showAd && state.adUrl ? Math.round(w * 0.20 * scale) : 0;
+      shell.style.height = Math.round(cardHeight + adHeight) + 'px';
+      let ad = shell.querySelector('.advertisement-preview');
+      if (ad) ad.remove();
+      if (adHeight && state.adUrl) {
+        ad = document.createElement('img');
+        ad.className = 'advertisement-preview';
+        ad.src = state.adUrl;
+        ad.alt = 'বিজ্ঞাপন';
+        ad.draggable = false;
+        ad.style.cssText = 'position:absolute;left:0;top:' + Math.round(cardHeight) + 'px;' +
+          'display:block;width:' + Math.round(cardWidth) + 'px;height:' + adHeight + 'px;' +
+          'object-fit:contain;background:#fff;border-top:1px solid #d1d5db;box-sizing:border-box;';
+        shell.appendChild(ad);
+      }
+    }
+    function loadAdFile(file) {
+      if (!file || !file.type || !file.type.startsWith('image/')) {
+        showToast('শুধু ছবির ফাইল আপলোড করুন');
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          const maxW = 1600, maxH = 700;
+          const ratio = Math.min(1, maxW / img.width, maxH / img.height);
+          const c = document.createElement('canvas');
+          c.width = Math.max(1, Math.round(img.width * ratio));
+          c.height = Math.max(1, Math.round(img.height * ratio));
+          c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+          state.adUrl = c.toDataURL('image/jpeg', 0.9);
+          // Uploading an advertisement should immediately enable it in the card preview.
+          state.showAd = true;
+          syncAdControls(); saveLocal(); updateAdvertisementPreview();
+          showToast('বিজ্ঞাপনের ছবি যোগ হয়েছে');
+        };
+        img.onerror = () => showToast('ছবিটি পড়া যায়নি');
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    }
+    document.getElementById('btn-upload-ad').onclick = () => adFileInput.click();
+    document.getElementById('drop-ad').onclick = () => adFileInput.click();
+    adFileInput.onchange = e => {
+      loadAdFile(e.target.files && e.target.files[0]);
+      e.target.value = '';
+    };
+    document.getElementById('btn-clear-ad').onclick = () => {
+      state.adUrl = null;
+      state.showAd = false;
+      syncAdControls(); saveLocal(); updateAdvertisementPreview();
+    };
+    document.getElementById('chk-ad').onchange = e => {
+      state.showAd = e.target.checked && !!state.adUrl;
+      if (e.target.checked && !state.adUrl) showToast('আগে বিজ্ঞাপনের ছবি আপলোড করুন');
+      syncAdControls(); saveLocal(); updateAdvertisementPreview();
+    };
+    document.getElementById('drop-ad').addEventListener('dragover', e => e.preventDefault());
+    document.getElementById('drop-ad').addEventListener('drop', e => {
+      e.preventDefault();
+      loadAdFile(e.dataTransfer.files && e.dataTransfer.files[0]);
+    });
+
     function renderPreview() {
       updateTemplateVisibility();
       const { w, h } = getDims();
+      const totalH = h;
       const shell = document.getElementById('preview-shell');
       const card = document.getElementById('card-canvas');
       const stageEl = shell.parentElement;
@@ -1410,15 +1518,40 @@
       const padW = isDesktop ? 44 : 24;
       const toolsH = toolsEl ? (toolsEl.offsetHeight + (isDesktop ? 16 : 10)) : 42;
       const padH = (isDesktop ? 36 : 14) + toolsH;
-
       const availW = Math.max(180, stageEl.clientWidth - padW);
       const availH = Math.max(150, stageEl.clientHeight - padH);
-      viewScale = Math.min(1, availW / w, availH / h);
-      shell.style.width = Math.round(w * viewScale) + 'px';
-      shell.style.height = Math.round(h * viewScale) + 'px';
+
+      // IMPORTANT: preview scale is based ONLY on the photocard dimensions.
+      // Toggling the advertisement must never recalculate or resize the card.
+      // The ad extends the wrapper below the card at the exact same scale.
+      const nextScale = Math.max(0.01, Math.min(1, availW / w, availH / h));
+      viewScale = nextScale;
+
+      shell.style.position = 'relative';
+      shell.style.display = 'block';
+      shell.style.width = Math.round(w * nextScale) + 'px';
+      shell.style.height = Math.round(totalH * nextScale) + 'px';
+      shell.dataset.previewScale = String(nextScale);
+      shell.dataset.cardDisplayHeight = String(Math.round(h * nextScale));
+      shell.dataset.cardDisplayWidth = String(Math.round(w * nextScale));
+      shell.style.flex = '0 0 auto';
+      shell.style.overflow = 'hidden';
+
+      // Keep the photocard in its own fixed-size layer. The ad is a separate
+      // sibling layer below it, so template content cannot cover or clip it.
+      card.style.position = 'absolute';
+      card.style.left = '0';
+      card.style.top = '0';
+      card.style.flex = 'none';
+      card.style.boxSizing = 'border-box';
       card.style.width = w + 'px';
+      card.style.minWidth = w + 'px';
+      card.style.maxWidth = w + 'px';
       card.style.height = h + 'px';
-      card.style.transform = 'scale(' + viewScale + ')';
+      card.style.minHeight = h + 'px';
+      card.style.maxHeight = h + 'px';
+      card.style.transformOrigin = 'top left';
+      card.style.transform = 'scale(' + nextScale + ')';
 
       const dateLabel = state.useCustomDateText
         ? state.customDateText
@@ -1458,13 +1591,21 @@
           break;
       }
 
-      // Enforce live headline size directly on #live-headline-el
+      // Re-assert the fixed photocard geometry after template rendering.
+      Object.assign(card.style, {
+        position: 'absolute', left: '0', top: '0',
+        width: w + 'px', minWidth: w + 'px', maxWidth: w + 'px',
+        height: h + 'px', minHeight: h + 'px', maxHeight: h + 'px',
+        transformOrigin: 'top left', transform: 'scale(' + nextScale + ')'
+      });
+
+      updateAdvertisementPreview();
+
       const liveEl = document.getElementById('live-headline-el');
       if (liveEl) {
         liveEl.style.setProperty('font-size', getActiveHeadlineSize() + 'px', 'important');
         liveEl.style.setProperty('line-height', String(state.headlineLineHeight), 'important');
       }
-
       document.getElementById('stage-zoom-lbl').textContent = Math.round(state.photoZoom * 100) + '%';
       wirePhotoDrag();
     }
@@ -2473,7 +2614,8 @@
         const { w, h } = getDims();
         const mult = 2;
         const canvas = document.createElement('canvas');
-        canvas.width = w * mult; canvas.height = h * mult;
+        const adH = state.showAd && state.adUrl ? Math.round(w * 0.20) : 0;
+        canvas.width = w * mult; canvas.height = (h + adH) * mult;
         const ctx = canvas.getContext('2d');
         if (!ctx) {
           showToast('ক্যানভাস তৈরি করা যায়নি');
@@ -2517,6 +2659,20 @@
           default:
             await exportFadeBlendCanvas(ctx, w, h, dateLabel);
             break;
+        }
+
+        if (adH && state.adUrl) {
+          const adImg = await loadImg(state.adUrl);
+          const iw = adImg.naturalWidth || adImg.width;
+          const ih = adImg.naturalHeight || adImg.height;
+          const scale = Math.min(w / iw, adH / ih);
+          const dw = iw * scale, dh = ih * scale;
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, h, w, adH);
+          ctx.drawImage(adImg, (w - dw) / 2, h + (adH - dh) / 2, dw, dh);
+          ctx.strokeStyle = '#d1d5db';
+          ctx.lineWidth = 1;
+          ctx.beginPath(); ctx.moveTo(0, h); ctx.lineTo(w, h); ctx.stroke();
         }
 
         const mime = exportFormat === 'jpeg' ? 'image/jpeg' : 'image/png';
@@ -3438,6 +3594,7 @@
     document.getElementById('btn-download').textContent = exportFormat === 'jpeg' ? 'Download JPG' : 'Download PNG';
     window.addEventListener('resize', renderPreview);
     syncInputs();
+    syncAdControls();
     renderPreview();
   </script>
 </body>
